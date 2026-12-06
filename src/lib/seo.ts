@@ -1,7 +1,7 @@
 import { content, type Lang } from "@/lib/sungroup-content";
 
 /** Public origin used for canonical links, hreflang, social previews and the sitemap. */
-export const SITE_URL = "https://sun-group-persian-discovery.lovable.app";
+export const SITE_URL = "https://sungroup.biz";
 export const ORG_ID = `${SITE_URL}/#organization`;
 
 export type SeoPage = keyof (typeof content)["fa"]["seo"]["pages"];

@@ -10,6 +10,10 @@ const link = (head: ReturnType<typeof pageHead>, rel: string, hrefLang?: string)
   head.links.find((l) => l.rel === rel && (hrefLang === undefined || ("hrefLang" in l && l.hrefLang === hrefLang)))?.href;
 
 describe("SEO rules", () => {
+  it("uses sungroup.biz for canonical, hreflang and social URLs", () => {
+    expect(SITE_URL).toBe("https://sungroup.biz");
+  });
+
   it("Persian page canonical has no lang param, English adds ?lang=en", () => {
     expect(link(pageHead("services", "/services", "fa"), "canonical")).toBe(`${SITE_URL}/services`);
     expect(link(pageHead("services", "/services", "en"), "canonical")).toBe(`${SITE_URL}/services?lang=en`);

@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { allowedBackendPath, proxyBackend } from "@/lib/backend-proxy";
 import { authErrorKind, backendBrowserUrl } from "@/lib/backend-transport";
-import { articleCoverUrl, fetchArticleCover, safeCoverSource } from "@/lib/article-media";
+import { articleCoverUrl, fetchArticleCover, LEGACY_COVER_ORIGIN, safeCoverSource } from "@/lib/article-media";
 import { INDEPENDENT_BACKEND, usesIndependentBackend } from "@/lib/backend-settings";
 import { coverDimensions } from "@/lib/article-upload";
 
@@ -10,11 +10,14 @@ const origin = "https://backend.example";
 const config = { origin, key: "sb_publishable_test" };
 
 describe("same-origin backend requests", () => {
-  it("selects the independent backend only on sungroup.biz and www", () => {
+  it("selects the independent backend on the custom domain and its workers.dev origin", () => {
     expect(usesIndependentBackend("sungroup.biz")).toBe(true);
     expect(usesIndependentBackend("www.sungroup.biz")).toBe(true);
+    expect(usesIndependentBackend("sungroup.workers.dev")).toBe(true);
+    expect(usesIndependentBackend("SUNGROUP.WORKERS.DEV")).toBe(true);
     expect(usesIndependentBackend("localhost")).toBe(false);
     expect(usesIndependentBackend("sungroup.biz.evil.example")).toBe(false);
+    expect(usesIndependentBackend("evilworkers.dev")).toBe(false);
     expect(INDEPENDENT_BACKEND.origin).toBe("https://fqgohrfbqqjtbkublkss.supabase.co");
   });
   it.each(["/auth/v1/token?grant_type=password", "/rest/v1/articles?select=title", "/rest/v1/rpc/submit_inquiry", "/storage/v1/object/sign/inquiry-files/test.pdf?token=test"])("routes %s through sungroup.biz", (path) => {
@@ -78,6 +81,8 @@ describe("published news covers", () => {
   });
   it("allows only signed article covers on explicitly trusted hosts", () => {
     expect(safeCoverSource(`${origin}/storage/v1/object/sign/article-covers/a.jpg?token=test`, origin)?.hostname).toBe("backend.example");
+    expect(safeCoverSource(`${INDEPENDENT_BACKEND.origin}/storage/v1/object/sign/article-covers/a.jpg?token=test`, origin, INDEPENDENT_BACKEND.origin)?.hostname).toBe(new URL(INDEPENDENT_BACKEND.origin).hostname);
+    expect(safeCoverSource(`${LEGACY_COVER_ORIGIN}/storage/v1/object/sign/article-covers/a.jpg?token=test`, INDEPENDENT_BACKEND.origin)?.hostname).toBe(new URL(LEGACY_COVER_ORIGIN).hostname);
     expect(safeCoverSource("https://evil.example/storage/v1/object/sign/article-covers/a.jpg?token=test", origin)).toBeNull();
     expect(safeCoverSource(`${origin}/storage/v1/object/sign/inquiry-files/private.pdf?token=test`, origin)).toBeNull();
     expect(safeCoverSource(`${origin}/storage/v1/object/sign/article-covers/a.jpg`, origin)).toBeNull();
@@ -91,6 +96,7 @@ describe("published news covers", () => {
     expect(call.searchParams.get("width")).toBe("600");
     expect(call.searchParams.get("quality")).toBe("75");
     expect(call.searchParams.get("token")).toBe("test");
+    expect(upstream.mock.calls[0]?.[1]?.redirect).toBe("manual");
   });
   it("falls back to the original when storage transformations are unavailable", async () => {
     const upstream = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response("Not enabled", { status: 400 })).mockResolvedValueOnce(new Response("image", { headers: { "Content-Type": "image/jpeg" } }));

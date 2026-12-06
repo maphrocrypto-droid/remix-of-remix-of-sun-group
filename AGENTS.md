@@ -23,7 +23,7 @@
 
 - Article cover photos are served via a long-lived signed link saved on the article (`cover_link`) when the team saves it; the `article-covers` bucket stays team-only because public buckets are blocked in this workspace.
 - Browser backend HTTP calls use a narrowly scoped same-origin transport at `/backend/*`; generated clients remain unchanged and the upstream publishable key plus caller bearer retain the existing access checks.
-- Backend selection is shared by same-origin proxy and server public reads: the production custom-domain hostname selects its independent public configuration while the managed preview retains its own backend, preventing cross-project key mixing.
+- Backend selection is shared by same-origin proxy and server public reads: sungroup.biz and its workers.dev origin select the independent public configuration while the managed preview retains its own backend, preventing cross-project key mixing behind the CDN.
 - Published article images use `/media/articles/:slug` with versioned, width-bounded cache keys; only published rows and explicitly trusted signed cover origins are eligible, and unsupported upstream resizing falls back to the original.
 - New article cover uploads are resized and encoded as WebP in the browser only when this reduces file size; originals remain the fallback for unsupported formats so upload compatibility is preserved.
 - Public page head tags (title, description, canonical, hreflang fa/en/x-default, Open Graph, Twitter, JSON-LD) come from `src/lib/seo.ts` with copy in `content[lang].seo`, so every page and language stays consistent.

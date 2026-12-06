@@ -1,5 +1,8 @@
 # SUNGROUP site roadmap
 
+- [x] Fix Worker 503 responses for same-origin article images and support CDN/workers.dev hosts (verified locally; live Worker redeploy still required)
+- [x] Move canonical, hreflang, Open Graph, sitemap and robots URLs to https://sungroup.biz
+
 - [x] Same-origin backend and article images implemented and verified locally with direct backend traffic blocked
 - [x] Independent backend public key received; sungroup.biz selects the independent backend for proxy and server reads without changing the managed preview environment
 - [x] Independent backend article reads and auth service checked through the proxy; new cover uploads compressed and old covers cached with resizing where supported

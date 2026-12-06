@@ -4,10 +4,11 @@ export function articleCoverUrl(slug: string, version: string, width = 1200) {
   return `/media/articles/${encodeURIComponent(slug)}?v=${encodeURIComponent(version)}&width=${width}`;
 }
 
-export function safeCoverSource(value: string, backendOrigin: string, legacyOrigin = LEGACY_COVER_ORIGIN) {
+export function safeCoverSource(value: string, ...trustedOrigins: (string | undefined)[]) {
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || ![backendOrigin, legacyOrigin].includes(url.origin)) return null;
+    const origins = [LEGACY_COVER_ORIGIN, ...trustedOrigins];
+    if (url.protocol !== "https:" || url.username || url.password || !origins.includes(url.origin)) return null;
     if (!url.pathname.startsWith("/storage/v1/object/sign/article-covers/") || !url.searchParams.get("token")) return null;
     return url;
   } catch { return null; }
@@ -23,7 +24,8 @@ export function optimizedCoverSource(source: URL, width: number) {
 }
 
 export async function fetchArticleCover(source: URL, width: number, upstreamFetch: typeof fetch = fetch) {
-  const options = { redirect: "error" as const, signal: AbortSignal.timeout(25000), headers: { Accept: "image/webp,image/jpeg,image/png" } };
+  // workerd supports "manual", not "error"; redirects are rejected below before streaming.
+  const options = { redirect: "manual" as const, signal: AbortSignal.timeout(25000), headers: { Accept: "image/webp,image/jpeg,image/png" } };
   // Image transforms may not be enabled on a legacy bucket. Preserve availability in that case.
   const optimized = await upstreamFetch(optimizedCoverSource(source, width), options).catch(() => null);
   if (optimized?.ok && optimized.headers.get("content-type")?.startsWith("image/")) return optimized;

@@ -38,4 +38,4 @@ Disallow: /dashboard
 Disallow: /team
 Disallow: /articles
 
-Sitemap: https://sun-group-persian-discovery.lovable.app/sitemap.xml
+Sitemap: https://sungroup.biz/sitemap.xml

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { articleCoverUrl, fetchArticleCover, safeCoverSource } from "@/lib/article-media";
+import { INDEPENDENT_BACKEND } from "@/lib/backend-settings";
 
 async function handle({ request, params }: { request: Request; params: { slug: string } }) {
   const fail = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
@@ -12,7 +13,7 @@ async function handle({ request, params }: { request: Request; params: { slug: s
     const { data: article, error } = await publicClient().from("articles").select("cover_url,cover_link,updated_at").eq("slug", params.slug).eq("status", "published").maybeSingle();
     if (error) { console.error("Article image lookup failed", error.code); return fail(503); }
     if (!article?.cover_url || !article.cover_link) return fail(404);
-    const source = safeCoverSource(article.cover_link, backendConfig().origin, process.env['LEGACY_ARTICLE_STORAGE_ORIGIN']);
+    const source = safeCoverSource(article.cover_link, backendConfig().origin, INDEPENDENT_BACKEND.origin, process.env['LEGACY_ARTICLE_STORAGE_ORIGIN']);
     if (!source) return fail(404);
     const width = Number(widthValue);
     const key = new Request(new URL(articleCoverUrl(params.slug, article.updated_at, width), request.url));
